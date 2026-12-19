@@ -51,8 +51,11 @@ Q_TOURNOIS = """
 query($filtre: TournamentPageFilter, $page: Int, $parPage: Int, $jeu: [ID]!) {
   tournaments(query: {perPage: $parPage, page: $page, sortBy: "startAt asc", filter: $filtre}) {
     nodes {
-      id name slug startAt isOnline city countryCode numAttendees
-      events(filter: {videogameId: $jeu}) { name type teamRosterSize { minPlayers maxPlayers } prizingInfo }
+      id name slug startAt timezone isOnline city countryCode numAttendees
+      events(filter: {videogameId: $jeu}) {
+        name type startAt checkInEnabled checkInBuffer checkInDuration
+        teamRosterSize { minPlayers maxPlayers } prizingInfo
+      }
     }
   }
 }"""
@@ -305,6 +308,10 @@ h2 { font-size:19px; text-transform:uppercase; letter-spacing:1px; margin:0 0 10
 .infos { flex:1; min-width:0; }
 .nom { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .meta { color:var(--doux); font-size:13px; margin-top:2px; }
+.heure { color:var(--doux); font-size:13px; margin-top:3px; }
+.heure b { color:var(--texte); font-weight:700; }
+.heure.nuit b { color:#b39dff; }
+.heure.nuit b::after { content:" (nuit)"; font-weight:600; }
 .tags { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
 .tag { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; padding:3px 8px; border-radius:6px; }
 .nouveau { background:rgba(255,138,31,.15); color:var(--orange); }
@@ -362,6 +369,60 @@ def bloc_date(dt):
             f"<span class='mois'>{MOIS[dt.month - 1]}</span></div>")
 
 
+JOURS_COURTS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+
+
+def fuseau_organisateur(t):
+    try:
+        return ZoneInfo(t["timezone"]) if t.get("timezone") else None
+    except (KeyError, ValueError):
+        return None
+
+
+def nom_fuseau(dt_local, zone):
+    """« à New York (EST) », « UTC »…"""
+    abrev = dt_local.strftime("%Z")
+    if abrev.startswith(("+", "-")):  # pas d'abréviation connue : on donne le décalage
+        h, m = divmod(abs(int(dt_local.utcoffset().total_seconds())) // 60, 60)
+        abrev = f"UTC{'-' if abrev.startswith('-') else '+'}{h}" + (f":{m:02d}" if m else "")
+    ville = zone.key.split("/")[-1].replace("_", " ")
+    if zone.key.startswith("Etc/") or zone.key in ("UTC", "GMT"):
+        return abrev
+    return f"à {ville} ({abrev})"
+
+
+def horaires(t):
+    """Début (première épreuve Rocket League, sinon le tournoi) et fenêtre de check-in, en timestamps."""
+    epreuves_datees = [e for e in epreuves(t) if e.get("startAt")]
+    premiere = min(epreuves_datees, key=lambda e: e["startAt"]) if epreuves_datees else None
+    debut = premiere["startAt"] if premiere else t.get("startAt")
+    checkin = None
+    if premiere and premiere.get("checkInEnabled") and premiere.get("checkInDuration"):
+        fin = debut - (premiere.get("checkInBuffer") or 0)
+        checkin = (fin - premiere["checkInDuration"], fin)
+    return debut, checkin
+
+
+def ligne_horaires(t, debut, checkin):
+    """« 19:00 heure belge · soit 13:00 à New York (EST) · check-in 18:15–18:45 »"""
+    if not debut:
+        return ""
+    belge = datetime.fromtimestamp(debut, FUSEAU)
+    morceaux = [f"<b>{belge:%H:%M} heure belge</b>"]
+    zone = fuseau_organisateur(t)
+    if zone:
+        orga = datetime.fromtimestamp(debut, zone)
+        if orga.utcoffset() != belge.utcoffset():
+            ecart = (orga.date() - belge.date()).days
+            jour = {-1: f"{JOURS_COURTS[orga.weekday()]} ", 1: f"{JOURS_COURTS[orga.weekday()]} "}.get(ecart, "")
+            morceaux.append(f"soit {jour}{orga:%H:%M} {html.escape(nom_fuseau(orga, zone))} chez l'organisateur")
+    if checkin:
+        ouv, ferm = (datetime.fromtimestamp(x, FUSEAU) for x in checkin)
+        morceaux.append(f"check-in {ouv:%H:%M}–{ferm:%H:%M}")
+    classe = " nuit" if belge.hour < 8 else ""
+    return f"<div class='heure{classe}'>{' · '.join(morceaux)}</div>"
+
+
 def attr(valeur):
     return html.escape(str(valeur), quote=True)
 
@@ -371,11 +432,11 @@ BOUTON_EFFACER = ("<button type='button' class='effacer' aria-label='Masquer' "
 
 
 def carte_tournoi(t, nouveaux):
-    dt = datetime.fromtimestamp(t["startAt"], FUSEAU) if t.get("startAt") else None
+    debut, checkin = horaires(t)
+    dt = datetime.fromtimestamp(debut, FUSEAU) if debut else None
     lieu = "En ligne" if t.get("isOnline") else (t.get("city") or "Belgique")
     inscrits = t.get("numAttendees")
     meta = " · ".join(x for x in [
-        dt.strftime("%H:%M") if dt else "",
         lieu,
         f"{inscrits} inscrits" if inscrits else "",
     ] if x)
@@ -384,10 +445,11 @@ def carte_tournoi(t, nouveaux):
     tags += "".join(f"<span class='tag format'>{f}v{f}</span>" for f in fmts)
     tags += "<span class='tag cash'>Cash prize</span>" if cash else ""
     tags += "<span class='tag ligne'>En ligne</span>" if t.get("isOnline") else "<span class='tag be'>BE</span>"
-    return (f"<div class='carte' data-id='{attr(t['id'])}' data-ts='{t.get('startAt') or 0}' "
+    return (f"<div class='carte' data-id='{attr(t['id'])}' data-ts='{debut or 0}' "
             f"data-formats='{' '.join(fmts) or '1 2 3'}' data-cash='{1 if cash else 0}'>"
             f"<a class='lien' href='https://www.start.gg/{attr(t['slug'])}'>{bloc_date(dt)}"
             f"<div class='infos'><div class='nom'>{html.escape(t['name'])}</div>"
+            f"{ligne_horaires(t, debut, checkin)}"
             f"<div class='meta'>{html.escape(meta)}</div></div></a>"
             f"<div class='tags'>{tags}</div>"
             f"<div class='actions'><label class='coche'><input type='checkbox' class='inscrit'> Inscrit</label>"
