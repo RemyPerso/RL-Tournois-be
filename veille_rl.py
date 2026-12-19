@@ -688,14 +688,6 @@ def main():
     etat, nouveaux = mettre_a_jour_etat(charger_etat(), identifiants, date.today())
 
     ecrire_page(belges, en_ligne, liste_alertes, nouveaux)
-    # DIAGNOSTIC TEMPORAIRE
-    diag = []
-    for t in belges + en_ligne:
-        d, c = horaires(t)
-        diag.append({"nom": t["name"], "timezone": t.get("timezone"), "tournoi_startAt": t.get("startAt"),
-                     "epreuves": [{k: e.get(k) for k in ("name", "startAt", "checkInEnabled", "checkInBuffer", "checkInDuration")} for e in epreuves(t)],
-                     "ligne": re.sub("<[^>]+>", "", ligne_horaires(t, d, c))})
-    (DOSSIER / "data" / "diagnostic_horaires.json").write_text(json.dumps(diag, ensure_ascii=False, indent=1), encoding="utf-8")
     ETAT.parent.mkdir(parents=True, exist_ok=True)
     ETAT.write_text(json.dumps(etat, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(belges)} en Belgique, {len(en_ligne)} en ligne, "
