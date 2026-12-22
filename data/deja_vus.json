@@ -1,5 +1,5 @@
 {
- "derniere_execution": "2026-12-21T13:55+01:00",
+ "derniere_execution": "2026-12-22T13:39+01:00",
  "vus": {
   "844295": "2026-11-06",
   "896041": "2026-10-09",
@@ -64,6 +64,7 @@
   "977361": "2026-12-01",
   "977548": "2026-11-23",
   "977953": "2026-11-25",
+  "978423": "2026-12-22",
   "978829": "2026-11-28",
   "979322": "2026-12-01",
   "979659": "2026-11-30",
@@ -110,6 +111,7 @@
   "alerte:oazis.app/evenements/tournoi-rocket-league-le-lamentin": "2026-11-04",
   "alerte:reddit.com/r/RocketLeague/comments/1xqmalr/ssl_in_plat_1v1?tl=fr": "2026-11-09",
   "alerte:reddit.com/r/RocketLeagueEsports/comments/1xkja81/why_was_prozy_invited_to_the_1v1_tournament_was?tl=fr": "2026-11-01",
+  "alerte:reddit.com/r/RocketLeagueEsports/comments/1yq9cdg/whats_the_greatest_individual_performance_in_a?tl=fr": "2026-12-22",
   "alerte:rtbf.be/article/all-in-blue-on-a-pense-quoi-du-documentaire-sur-l-histoire-de-la-karmine-corp-11828132": "2026-12-11",
   "alerte:rtbf.be/article/esport-rocket-league-le-belge-atow-champion-du-monde-en-titre-rejoint-l-equipe-de-squeezie-11807283": "2026-10-29",
   "alerte:rtbf.be/article/esport-rocket-league-une-equipe-de-seniors-belges-s-envole-vers-les-usa-pour-un-match-international-11824647": "2026-12-04",
@@ -146,12 +148,15 @@
   "alerte:youtube.com/watch?v=7uJgczr653A": "2026-10-27",
   "alerte:youtube.com/watch?v=BjdfQXzXuxY": "2026-10-23",
   "alerte:youtube.com/watch?v=N6HE09-F6BA": "2026-10-21",
+  "alerte:youtube.com/watch?v=NEwvKPFSNOw": "2026-12-22",
   "alerte:youtube.com/watch?v=S3TToWqcLvA": "2026-11-04",
   "alerte:youtube.com/watch?v=WySW09rpuqw": "2026-11-08",
   "alerte:youtube.com/watch?v=dYwIh0IjLAU": "2026-11-16",
   "alerte:youtube.com/watch?v=djhpkuQzALI": "2026-12-04",
+  "alerte:youtube.com/watch?v=eGvZTdYaAhs": "2026-12-22",
   "alerte:youtube.com/watch?v=e_ULBH9iGE8": "2026-10-22",
   "alerte:youtube.com/watch?v=q0IaGIkSqRU": "2026-11-30",
-  "alerte:youtube.com/watch?v=tTFzGR6gBIk": "2026-11-15"
+  "alerte:youtube.com/watch?v=tTFzGR6gBIk": "2026-11-15",
+  "alerte:youtube.com/watch?v=xOnAG8ed-ew": "2026-12-22"
  }
 }
